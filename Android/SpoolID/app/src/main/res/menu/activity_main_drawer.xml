@@ -21,6 +21,10 @@
                 android:icon="@drawable/twotone_dashboard_customize_24"
                 android:title="@string/manage_printers" />
             <item
+                android:id="@+id/nav_library"
+                android:icon="@drawable/twotone_add_24"
+                android:title="@string/add_brand_filaments" />
+            <item
                 android:id="@+id/nav_upload"
                 android:icon="@drawable/twotone_upload_24"
                 android:title="@string/upload_database" />

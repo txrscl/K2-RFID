@@ -271,4 +271,16 @@
     <string name="pick_failed">Couldn\'t reach the tracker. Check the host and port in Settings.</string>
     <string name="pick_none">No active spools in the tracker yet.</string>
     <string name="pick_chosen">Spool #%1$d picked. Now write its tags (up to 2).</string>
+    <!-- Multi-brand filament library -->
+    <string name="add_brand_filaments">Add brand filaments</string>
+    <string name="brand_with_count">%1$s (%2$d filaments)</string>
+    <string name="brand_library_hint">Adds them to the %1$s list, using the printer\'s own settings for each material type.</string>
+    <string name="pick_at_least_one_brand">Tick at least one brand</string>
+    <string name="brand_library_missing">The brand library is missing from this build.</string>
+    <string name="brand_library_result">Added %1$d filaments, updated %2$d.</string>
+    <string name="brand_library_no_profile">%1$d skipped because this printer has no profile for their material:</string>
+    <string name="brand_library_upload_hint">They are in the app now. To make the printer show them when it reads a tag, use Upload Database (root access must be turned on in the printer\'s Settings).</string>
+    <string name="brand_library_failed">Could not add the filaments: %1$s</string>
+    <string name="show_all_printers">Show all Creality printers</string>
+    <string name="show_all_printers_desc">List every model from Creality\'s cloud when adding printers, not just K1, K2, K3, Hi and i7</string>
 </resources>

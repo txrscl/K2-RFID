@@ -1,4 +1,26 @@
-# CFS-RFID (jlourcey fork)
+# CFS-RFID (jlourcey fork + multi-brand library)
+
+## Multi-brand filaments and more printers
+
+* **Add brand filaments** (Menu → Printer database): pick brands from a bundled library of
+  122 filaments (Bambu Lab, SUNLU, Flashforge, MarsWork and extra Creality lines) and they are
+  added to the selected printer's filament list. Each one copies the printer's own profile for
+  its material (e.g. SUNLU PLA+ 2.0 uses the printer's Generic PLA settings), with the brand and
+  name changed. Then use **Upload Database** so the printer itself shows the filament when it
+  reads a tag (root access must be turned on in the printer's Settings; keep
+  *Prevent updates* ticked so Creality's cloud doesn't replace the list).
+  When downloading a new database from the cloud, keep *Preserve custom filaments* ticked, or
+  run *Add brand filaments* again afterwards.
+* **More printers:** K3 is added to the supported list, and *Settings → Show all Creality
+  printers* lists every model from Creality's cloud, so new printers appear without an app update.
+* **Library IDs** are 5 characters: `X` + a brand letter + 3 digits (`XB014` = Bambu Lab PLA Basic,
+  `XS…` SUNLU, `XF…` Flashforge, `XM…` MarsWork, `XC…` Creality). They never change, so tags
+  you have written keep working after the library is updated.
+* **Updating the library:** edit or replace the spreadsheet, then run
+  `python3 tools/build_brand_library.py My_Filament_List.xlsx` (needs `pip install openpyxl`).
+  The sheet needs the columns *Brand*, *Material Type*, *Filament Name*, and optionally
+  *Color* and *Hex Color (approx.)*. Commit `tools/brand_library_ids.json` along with the new
+  `brand_library.json` - it is what keeps the IDs stable.
 
 ## What's new in this fork
 

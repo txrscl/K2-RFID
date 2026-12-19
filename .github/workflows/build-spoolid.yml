@@ -29,6 +29,8 @@ jobs:
         with:
           name: SpoolID-debug-apk
           path: Android/SpoolID/app/build/outputs/apk/debug/*.apk
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon
 
   launch-test:
     needs: build

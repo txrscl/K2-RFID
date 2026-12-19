@@ -77,8 +77,18 @@ public class Utils {
             "K2",
             "K1",
             "HI",
-            "i7"
+            "i7",
+            "K3"
     };
+
+    /**
+     * Printer names to keep from Creality's cloud list. Returns null when the
+     * "Show all Creality printers" setting is on, so new models appear without an app update.
+     */
+    public static String[] printerFilter(Context context) {
+        if (GetSetting(context, "show_all_printers", false)) return null;
+        return printerTypes;
+    }
 
     public static String GetMaterialLength(String materialWeight) {
         switch (materialWeight) {
@@ -763,8 +773,8 @@ public class Utils {
             for (int i = 0; i < printerList.length(); i++) {
                 JSONObject printer = printerList.getJSONObject(i);
                 String printerName = printer.getString("name").toLowerCase();
-                boolean nameMatches = false;
-                for (String target : targetNames) {
+                boolean nameMatches = targetNames == null; // null = no name filter
+                if (targetNames != null) for (String target : targetNames) {
                     if (printerName.contains(target.toLowerCase())) {
                         nameMatches = true;
                         break;

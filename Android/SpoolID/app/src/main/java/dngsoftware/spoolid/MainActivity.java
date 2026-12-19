@@ -393,6 +393,8 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         }
         if (id == R.id.nav_setup) {
             openPrinterSetup(false);
+        } else if (id == R.id.nav_library) {
+            openBrandLibrary();
         } else if (id == R.id.nav_upload) {
             openUpload();
         } else if (id == R.id.nav_download) {
@@ -843,6 +845,100 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         }
     }
 
+    /** Menu -> Add brand filaments: copy filaments from the bundled multi-brand library into this printer's list. */
+    void openBrandLibrary() {
+        final java.util.Map<String, Integer> counts;
+        try {
+            counts = BrandLibrary.brandCounts(BrandLibrary.load(context));
+        } catch (Exception e) {
+            showToast(R.string.brand_library_missing, Toast.LENGTH_LONG);
+            return;
+        }
+        final String[] brands = counts.keySet().toArray(new String[0]);
+        final String[] labels = new String[brands.length];
+        for (int i = 0; i < brands.length; i++) {
+            labels[i] = getString(R.string.brand_with_count, brands[i], counts.get(brands[i]));
+        }
+        final boolean[] checked = new boolean[brands.length];
+
+        android.widget.TextView title = new android.widget.TextView(context);
+        String head = getString(R.string.add_brand_filaments);
+        SpannableString titleText = new SpannableString(head + "\n" + getString(R.string.brand_library_hint, SelectedPrinter != null ? SelectedPrinter : PrinterType));
+        titleText.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.primary_brand)), 0, head.length(), 0);
+        titleText.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, head.length(), 0);
+        titleText.setSpan(new android.text.style.RelativeSizeSpan(1.25f), 0, head.length(), 0);
+        titleText.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.text_alt)), head.length(), titleText.length(), 0);
+        title.setText(titleText);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        title.setPadding(pad, pad, pad, pad / 2);
+        title.setTextSize(16);
+
+        AlertDialog alert = new AlertDialog.Builder(context)
+                .setCustomTitle(title)
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.add_selected, null)
+                .setNeutralButton(R.string.select_all, null)
+                .setNegativeButton(R.string.cancel, (d, w) -> d.dismiss())
+                .create();
+        alert.setOnShowListener(di -> {
+            alert.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                for (int i = 0; i < brands.length; i++) {
+                    checked[i] = true;
+                    alert.getListView().setItemChecked(i, true);
+                }
+            });
+            alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                java.util.Set<String> chosen = new java.util.HashSet<>();
+                for (int i = 0; i < brands.length; i++) {
+                    if (checked[i]) chosen.add(brands[i]);
+                }
+                if (chosen.isEmpty()) {
+                    showToast(R.string.pick_at_least_one_brand, Toast.LENGTH_SHORT);
+                    return;
+                }
+                alert.dismiss();
+                importBrandLibrary(chosen);
+            });
+        });
+        alert.show();
+        styleDialog(alert);
+    }
+
+    void importBrandLibrary(java.util.Set<String> brands) {
+        final MatDB db = matDb;
+        final String printer = PrinterType;
+        executorService.execute(() -> {
+            String msg;
+            try {
+                BrandLibrary.Result r = BrandLibrary.importBrands(context, db, brands);
+                StringBuilder sb = new StringBuilder(getString(R.string.brand_library_result, r.added, r.updated));
+                if (!r.noProfile.isEmpty()) {
+                    sb.append("\n\n").append(getString(R.string.brand_library_no_profile, r.noProfile.size()))
+                            .append("\n").append(android.text.TextUtils.join("\n", r.noProfile));
+                }
+                if (r.added + r.updated > 0) {
+                    sb.append("\n\n").append(getString(R.string.brand_library_upload_hint));
+                }
+                msg = sb.toString();
+            } catch (Exception e) {
+                msg = getString(R.string.brand_library_failed, String.valueOf(e.getMessage()));
+            }
+            final String text = msg;
+            mainHandler.post(() -> {
+                if (isGone()) return;
+                if (printer != null && !printer.isEmpty()) setMatDb(printer);
+                AlertDialog done = new AlertDialog.Builder(context)
+                        .setTitle(R.string.add_brand_filaments)
+                        .setMessage(text)
+                        .setPositiveButton(R.string.done, (d, w) -> d.dismiss())
+                        .setNeutralButton(R.string.upload_database, (d, w) -> openUpload())
+                        .create();
+                done.show();
+                styleDialog(done);
+            });
+        });
+    }
+
     void openPrinterSetup(boolean firstRun) {
         AlertDialog loading = new AlertDialog.Builder(context)
                 .setTitle(firstRun ? R.string.setup_welcome_title : R.string.add_printers)
@@ -855,7 +951,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         executorService.execute(() -> {
             List<String> names = new ArrayList<>();
             try {
-                JSONArray matches = findPrinters(context, printerTypes, "0.4");
+                JSONArray matches = findPrinters(context, printerFilter(context), "0.4");
                 for (int i = 0; i < matches.length(); i++) {
                     String name = matches.getJSONObject(i).getString("name");
                     // Same rule as the Manage Printers screen: older installs call the Hi "HI".
@@ -3032,7 +3128,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
             executorService.execute(() -> {
                 try {
                     String searchNozzle = "0.4";
-                    JSONArray matches = findPrinters(context, printerTypes, searchNozzle);
+                    JSONArray matches = findPrinters(context, printerFilter(context), searchNozzle);
                     mainHandler.post(() -> {
                         try {
                             if (matches.length() > 0) {
@@ -3423,6 +3519,8 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                 SaveSetting(context, "enabledm", isChecked);
                 setThemeMode(isChecked);
             });
+            sdl.allprintersswitch.setChecked(GetSetting(context, "show_all_printers", false));
+            sdl.allprintersswitch.setOnCheckedChangeListener((buttonView, isChecked) -> SaveSetting(context, "show_all_printers", isChecked));
             sdl.spoolswitch.setChecked(GetSetting(context, "enablesm", false));
             sdl.smhost.setText(GetSetting(context, "smhost", ""));
             sdl.smport.setText(String.valueOf(GetSetting(context, "smport", 7912)));
