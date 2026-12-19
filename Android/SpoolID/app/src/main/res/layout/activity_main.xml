@@ -323,32 +323,64 @@
                 app:layout_constraintStart_toStartOf="@+id/colorborder"
                 app:layout_constraintTop_toTopOf="@+id/colorborder" />
 
+            <!-- Serial the next write will use (shared by both tags of a spool). Editable. -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layout_serial_main"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="280dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:hint="@string/serial"
+                android:textColorHint="@color/primary_brand"
+                app:boxBackgroundColor="@color/background_alt"
+                app:boxStrokeColor="@color/input_border_color"
+                app:endIconContentDescription="@string/serial_new_spool"
+                app:endIconDrawable="@drawable/twotone_cached_24"
+                app:endIconMode="custom"
+                app:endIconTint="@color/primary_brand"
+                app:expandedHintEnabled="false"
+                app:hintAnimationEnabled="false"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/colorborder">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/txtserialmain"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/serial_auto_hint"
+                    android:inputType="number"
+                    android:maxLength="6"
+                    android:singleLine="true"
+                    android:textColor="@color/text_main" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <TextView
                 android:id="@+id/tagid"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="40dp"
+                android:layout_marginTop="24dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginStart="2dp"
                 android:text="@string/_00_00_00_00"
                 android:textColor="@color/text_main"
                 android:textSize="18sp"
                 app:layout_constraintStart_toEndOf="@+id/lbltagid"
-                app:layout_constraintTop_toBottomOf="@+id/colorborder" />
+                app:layout_constraintTop_toBottomOf="@+id/layout_serial_main" />
 
             <TextView
                 android:id="@+id/lbltagid"
                 android:layout_width="60dp"
                 android:layout_height="wrap_content"
                 android:minWidth="60dp"
-                android:layout_marginTop="40dp"
+                android:layout_marginTop="24dp"
                 android:text="@string/tag_id"
                 android:textColor="@color/text_main"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@+id/tagid"
                 app:layout_constraintStart_toStartOf="@+id/lblcolor"
-                app:layout_constraintTop_toBottomOf="@+id/colorborder" />
+                app:layout_constraintTop_toBottomOf="@+id/layout_serial_main" />
 
             <LinearLayout
                 android:id="@+id/button_container"

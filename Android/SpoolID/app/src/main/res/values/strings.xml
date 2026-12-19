@@ -283,4 +283,9 @@
     <string name="brand_library_failed">Could not add the filaments: %1$s</string>
     <string name="show_all_printers">Show all Creality printers</string>
     <string name="show_all_printers_desc">List every model from Creality\'s cloud when adding printers, not just K1, K2, K3, Hi and i7</string>
+    <!-- Serial box on the main screen -->
+    <string name="serial_auto_hint">Auto</string>
+    <string name="serial_new_spool">New spool serial</string>
+    <string name="serial_helper_next">Next write: tag %1$d of %2$d for this spool</string>
+    <string name="serial_helper_auto">A new serial is picked on the next write. Type one to choose it yourself.</string>
 </resources>
