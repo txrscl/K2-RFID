@@ -254,10 +254,9 @@
     <string name="all_printers_added">All available printers are already added</string>
     <string name="pick_at_least_one">Tick at least one printer</string>
     <string name="done">Done</string>
-    <string name="next_write_new_spool">Next tag you write starts a NEW spool</string>
     <string name="tag_read_copy_serial">Tag read (spool #%1$s). Write now to make a second tag for this same spool.</string>
     <string name="spool_tag_written_more">Spool #%1$s: tag %2$d of %3$d written. Tap the next tag and press Write.</string>
-    <string name="spool_tag_written_done">Spool #%1$s: all tags written. The next write starts a new spool.</string>
+    <string name="spool_tag_written_done">Spool #%1$s: all tags written. The next write asks for a new spool ID.</string>
     <string name="spool_empty_button">Spool #%1$s is empty: archive it and wipe this tag</string>
     <string name="retire_title">Spool #%1$s empty?</string>
     <string name="retire_message">This marks the spool as empty (archived) in your Spool Tracker and wipes this tag so you can reuse it on a new spool. Keep the tag held to the phone.</string>
@@ -284,8 +283,14 @@
     <string name="show_all_printers">Show all Creality printers</string>
     <string name="show_all_printers_desc">List every model from Creality\'s cloud when adding printers, not just K1, K2, K3, Hi and i7</string>
     <!-- Serial box on the main screen -->
-    <string name="serial_auto_hint">Auto</string>
-    <string name="serial_new_spool">New spool serial</string>
+    <string name="serial_auto_hint">Spoolman ID</string>
+    <string name="serial_new_spool">Next spool</string>
     <string name="serial_helper_next">Next write: tag %1$d of %2$d for this spool</string>
-    <string name="serial_helper_auto">A new serial is picked on the next write. Type one to choose it yourself.</string>
+    <string name="serial_helper_auto">Type the spool\'s Spoolman ID or pick the spool. If it\'s blank, the app asks when you write.</string>
+    <string name="spool_id_title">Which spool is this?</string>
+    <string name="spool_id_message">Enter the spool\'s Spoolman ID. It goes on both tags so the printer and Spoolman know which spool is loaded.</string>
+    <string name="spool_id_hint">Spoolman ID, e.g. 42</string>
+    <string name="spool_id_use">Use this ID</string>
+    <string name="spool_id_pick">Pick from Spoolman</string>
+    <string name="spool_id_invalid">Enter an ID from 1 to 999999</string>
 </resources>

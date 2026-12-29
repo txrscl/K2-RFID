@@ -45,6 +45,9 @@
     opens the RGB picker. When you read a tag, the colour's name is shown if it is known.
     Colour data comes from [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT licence);
     refresh it with `python3 tools/build_filament_colors.py <path to SpoolmanDB clone>`.
+  * **The tag's serial is the Spoolman ID.** Pick a spool, type its ID in the Serial box, or add
+    it to Spoolman from the app. If you press Write with no ID set, the app asks for it. It no
+    longer makes up a random serial, which Spoolman couldn't match to a spool.
   * Fixed the build (view binding was not enabled), and test builds now install as
     `dngsoftware.spoolid.fork`, next to the Play Store app.
 

@@ -111,7 +111,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
     private NfcAdapter nfcAdapter;
     Tag currentTag = null;
     int SelectedSize, SelectedBrand, SmSpoolID;
-    // Spool serial handling: every new spool gets its own serial, written on both of its tags.
+    // Spool serial handling: the serial is the Spoolman spool ID, written on both of the spool's tags.
     String pendingSerial = null;   // serial the next write will use
     int pendingWritesLeft = 0;     // how many more tags may get pendingSerial
     static final int TAGS_PER_SPOOL = 2;
@@ -1145,7 +1145,6 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                     main.writebutton.setOnClickListener(view -> onWritePressed());
                     main.writebutton.setOnLongClickListener(view -> {
                         startNewSpool();
-                        showToast(getString(R.string.next_write_new_spool), Toast.LENGTH_SHORT);
                         return true;
                     });
                     badapter = new ArrayAdapter<>(context, R.layout.spinner_item, getMaterialBrands(matDb));
@@ -1461,7 +1460,8 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         String vendorId = "0276"; //0276 creality
         String color = "0" + Color;
         if (pendingSerial == null || pendingWritesLeft <= 0) {
-            startNewSpool(); // a fresh write without reading a tag first = a brand new spool
+            askForSpoolId(); // never make a number up: printers and Spoolman match on this ID
+            return;
         }
         final String serialNum = pendingSerial;
         final int tagNumber = TAGS_PER_SPOOL - pendingWritesLeft + 1;
@@ -1497,7 +1497,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject sp = arr.getJSONObject(i);
                     int id = sp.optInt("id", 0);
-                    if (id <= 1 || id > 999999 || sp.optBoolean("archived", false)) continue;
+                    if (id < 1 || id > 999999 || sp.optBoolean("archived", false)) continue;
                     String name = sp.optString("name", "");
                     JSONObject fil = sp.optJSONObject("filament");
                     if (name.isEmpty() && fil != null) {
@@ -1612,10 +1612,47 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         styleDialog(alert);
     }
 
-    /** Pick a fresh random serial for a new spool. Its next TAGS_PER_SPOOL writes share it. */
+    /** Forget the current spool and ask which one is next. */
     void startNewSpool() {
-        SecureRandom random = new SecureRandom();
-        setPendingSerial(String.format(Locale.US, "%06d", 100000 + random.nextInt(900000)), TAGS_PER_SPOOL);
+        setPendingSerial(null, 0);
+        askForSpoolId();
+    }
+
+    /** Ask for the Spoolman ID of the spool being tagged. Its next TAGS_PER_SPOOL writes share it. */
+    void askForSpoolId() {
+        if (isGone()) return;
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(context);
+        box.setPadding(pad, pad / 2, pad, 0);
+        android.widget.EditText input = new android.widget.EditText(context);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+        input.setHint(R.string.spool_id_hint);
+        input.setSingleLine(true);
+        box.addView(input);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context)
+                .setTitle(R.string.spool_id_title)
+                .setMessage(R.string.spool_id_message)
+                .setView(box)
+                .setPositiveButton(R.string.spool_id_use, null)
+                .setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
+        if (GetSetting(context, "enablesm", false) && !GetSetting(context, "smhost", "").isEmpty()) {
+            builder.setNeutralButton(R.string.spool_id_pick, (d, w) -> pickExistingSpool());
+        }
+        final AlertDialog dlg = builder.create();
+        dlg.show();
+        styleDialog(dlg);
+        // set here so a wrong number keeps the dialog open
+        dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String serial = SpoolSerial.pad(input.getText().toString());
+            if (!SpoolSerial.isValid(serial)) {
+                input.setError(getString(R.string.spool_id_invalid));
+                return;
+            }
+            setPendingSerial(serial, TAGS_PER_SPOOL);
+            safeDismiss(dlg);
+            showToast(getString(R.string.pick_chosen, Integer.parseInt(serial)), Toast.LENGTH_LONG);
+        });
     }
 
     /** Set the serial the next writes use, and show it in the Serial box on the main screen. */
@@ -1635,7 +1672,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
             boolean active = pendingSerial != null && pendingWritesLeft > 0;
             String text = active ? pendingSerial : "";
             String current = main.txtserialmain.getText() == null ? "" : main.txtserialmain.getText().toString();
-            if (!current.equals(text) && !(active && text.equals(padSerial(current)))) {
+            if (!current.equals(text) && !(active && text.equals(SpoolSerial.pad(current)))) {
                 settingSerialText = true;
                 main.txtserialmain.setText(text);
                 settingSerialText = false;
@@ -1646,24 +1683,16 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
         });
     }
 
-    /** "42" -> "000042": the tag always holds 6 digits. */
-    static String padSerial(String digits) {
-        String d = digits == null ? "" : digits.replaceAll("[^0-9]", "");
-        if (d.isEmpty()) return "";
-        if (d.length() > 6) d = d.substring(d.length() - 6);
-        return String.format(Locale.US, "%6s", d).replace(' ', '0');
-    }
-
-    /** Wire up the Serial box: typing sets the serial for this spool, the refresh icon picks a new one. */
+    /** Wire up the Serial box: typing sets the spool ID, the refresh icon clears it and asks for the next one. */
     void setupSerialField() {
         main.txtserialmain.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
             @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
             @Override public void afterTextChanged(android.text.Editable e) {
                 if (settingSerialText) return;
-                String padded = padSerial(e.toString());
-                if (padded.isEmpty()) {
-                    pendingSerial = null;     // blank = pick a new serial on the next write
+                String padded = SpoolSerial.pad(e.toString());
+                if (!SpoolSerial.isValid(padded)) {
+                    pendingSerial = null;     // blank or 0 = ask on the next write
                     pendingWritesLeft = 0;
                 } else {
                     pendingSerial = padded;   // typed serial is used for both tags of this spool
@@ -1672,10 +1701,7 @@ public class MainActivity extends AppCompatActivity implements NfcAdapter.Reader
                 updateSerialField();
             }
         });
-        main.layoutSerialMain.setEndIconOnClickListener(v -> {
-            startNewSpool();
-            showToast(getString(R.string.next_write_new_spool), Toast.LENGTH_SHORT);
-        });
+        main.layoutSerialMain.setEndIconOnClickListener(v -> startNewSpool());
         updateSerialField();
     }
 
